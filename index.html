@@ -72,6 +72,13 @@ h1 { font-size: 24px; font-weight: 720; letter-spacing: -.03em; line-height: 1.2
 .section-head { padding-inline: var(--gap); min-height: 32px; }
 h2 { font-size: 17px; font-weight: 700; line-height: 1.4; }
 .carousel-controls { display: flex; align-items: center; gap: 5px; }
+.add-record {
+  display: flex; align-items: center; gap: 5px; margin-right: 3px; padding: 5px 8px;
+  color: #fff; background: #216e62; border: 1px solid #216e62; border-radius: 8px;
+  font-size: 13px; font-weight: 650; white-space: nowrap;
+}
+.add-record:hover { background: #195c51; }
+.add-record span { line-height: 1; font-size: 15px; }
 .icon-button {
   width: 29px; height: 29px; display: grid; place-items: center; padding: 0;
   color: #34585d; background: #fff; border: 1px solid #dce7e8; border-radius: 8px;
@@ -105,14 +112,15 @@ h2 { font-size: 17px; font-weight: 700; line-height: 1.4; }
   border-radius: 20px; transform: rotate(-42deg);
 }
 .pill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1.5px solid currentColor; }
-.med-header h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.med-header h3 { font-size: 16px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 .med-form { font-size: 12px; opacity: .85; }
 .med-tag { margin-left: auto; font-size: 12px; white-space: nowrap; }
 .med-data { display: grid; grid-template-columns: .65fr 1.2fr; gap: 9px; margin: 10px 0 0; }
 .med-data > div { border-top: 1px solid #40695326; padding-top: 6px; }
 .med-data dt { font-size: 12px; color: #526763; }
-.med-data dd { margin: 2px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.med-data dd { margin: 2px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .pagination { display: flex; justify-content: center; gap: 2px; margin-top: 4px; height: 18px; }
+.page-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .page-button {
   display: grid; place-items: center; padding: 0; width: 22px; min-height: 18px;
   border: 0; background: transparent; border-radius: 5px;
@@ -193,6 +201,20 @@ dialog h2 { margin-bottom: 16px; }
 .form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
 .form-actions button { padding: 6px 12px; border: 1px solid #cbdedd; background: white; color: var(--ink); border-radius: 7px; font-size: 14px; }
 .form-actions .save { background: #216e62; color: white; border-color: #216e62; }
+.record-fields { display: grid; gap: 13px; }
+.record-field { display: grid; gap: 5px; font-size: 14px; font-weight: 650; }
+.record-field input {
+  width: 100%; min-width: 0; min-height: 40px; padding: 7px 9px; border: 1px solid #a8c5c1;
+  border-radius: 7px; background: white; color: var(--ink); font-size: 16px; font-weight: 400;
+}
+.record-field input::placeholder { color: #667b7e; }
+.storage-note, .form-error { margin-top: 12px; color: var(--muted); font-size: 13px; }
+.form-error { color: #9d3030; }
+.form-error:empty { display: none; }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
 @media (max-width: 520px) {
   .stage-bar { min-height: 46px; padding-inline: 14px; }
   .stage { padding: 0; }
@@ -203,6 +225,9 @@ dialog h2 { margin-bottom: 16px; }
   .today, .event { font-size: 12px; }
   .detail-date { font-size: 14px; }
   .med-data { grid-template-columns: .6fr 1.4fr; }
+}
+@media (max-width: 310px) {
+  .record-section .section-head { gap: 5px; flex-wrap: wrap; }
 }
 </style>
 </head>
@@ -225,12 +250,14 @@ dialog h2 { margin-bottom: 16px; }
       <div class="section-head">
         <h2 id="record-heading">患者用药记录</h2>
         <div class="carousel-controls">
+          <button class="add-record" type="button" id="add-record" aria-haspopup="dialog"><span aria-hidden="true">＋</span>新增记录</button>
           <button class="icon-button" type="button" id="previous-card" aria-label="上一张用药记录" aria-controls="record-carousel"><span class="chevron" aria-hidden="true"></span></button>
           <button class="icon-button" type="button" id="next-card" aria-label="下一张用药记录" aria-controls="record-carousel"><span class="chevron next" aria-hidden="true"></span></button>
         </div>
       </div>
       <div class="carousel" id="record-carousel" aria-label="用药记录卡片"></div>
       <nav class="pagination" id="pagination" aria-label="选择用药记录"></nav>
+      <p id="record-status" class="visually-hidden" role="status"></p>
     </section>
 
     <section class="reminder-section" aria-labelledby="reminder-heading">
@@ -254,6 +281,41 @@ dialog h2 { margin-bottom: 16px; }
     </section>
   </article>
 </main>
+<template id="med-card-template">
+  <article class="med-card">
+    <div class="med-header">
+      <div class="med-icon" aria-hidden="true"><span class="pill"></span></div>
+      <div><h3></h3><p class="med-form" hidden></p></div>
+      <span class="med-tag"></span>
+    </div>
+    <dl class="med-data">
+      <div><dt>本次用量</dt><dd class="med-dose"></dd></div>
+      <div><dt>用药时间</dt><dd><time></time></dd></div>
+    </dl>
+  </article>
+</template>
+<dialog id="record-dialog" aria-labelledby="record-dialog-title" aria-describedby="record-storage-note">
+  <form id="record-form" autocomplete="off">
+    <h2 id="record-dialog-title">新增用药记录</h2>
+    <div class="record-fields">
+      <label class="record-field">药品名称
+        <input id="record-drug" name="drug" type="text" maxlength="60" placeholder="输入药品名称" required autofocus>
+      </label>
+      <label class="record-field">本次用量
+        <input id="record-dose" name="dose" type="text" maxlength="30" placeholder="例如 1 片" required>
+      </label>
+      <label class="record-field">用药时间（北京时间）
+        <input id="record-when" name="when" type="datetime-local" required>
+      </label>
+    </div>
+    <p id="record-storage-note" class="storage-note">演示记录仅保存在当前浏览器。</p>
+    <p id="record-error" class="form-error" role="alert"></p>
+    <div class="form-actions">
+      <button type="button" id="cancel-record">取消</button>
+      <button type="submit" class="save">保存记录</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="interval-dialog" aria-labelledby="interval-title">
   <form id="interval-form">
     <h2 id="interval-title">修改提醒间隔</h2>
@@ -287,6 +349,9 @@ const timeline = $("timeline");
 const carousel = $("record-carousel");
 const pagination = $("pagination");
 const intervalDialog = $("interval-dialog");
+const recordDialog = $("record-dialog");
+const recordForm = $("record-form");
+const recordPrefix = "medication-demo-record:";
 
 let interval = readInterval();
 let selectedDay;
@@ -294,6 +359,7 @@ let schedule;
 let currentStamp;
 let currentCard = 0;
 let dragging;
+let records = [];
 
 function readInterval() {
   try {
@@ -353,29 +419,73 @@ function renderTimeline(now, keepSelection = false) {
   renderDetail();
 }
 
-const records = [
-  { drug: "示例药品 A", form: "片剂", dose: "1 片", daysAgo: 1, time: "09:05" },
-  { drug: "示例药品 B", form: "胶囊", dose: "1 粒", daysAgo: 1, time: "20:10" },
-  { drug: "示例药品 C", form: "口服液", dose: "5 mL", daysAgo: 2, time: "08:40" }
+const sampleRecords = [
+  { id: "sample-a", drug: "示例药品 A", form: "片剂", dose: "1 片", daysAgo: 1, time: "09:05" },
+  { id: "sample-b", drug: "示例药品 B", form: "胶囊", dose: "1 粒", daysAgo: 1, time: "20:10" },
+  { id: "sample-c", drug: "示例药品 C", form: "口服液", dose: "5 mL", daysAgo: 2, time: "08:40" }
 ];
 
-function renderRecords(day) {
-  carousel.innerHTML = records.map(({ drug, form, dose, daysAgo, time }, index) => {
-    const recordDay = day - daysAgo;
-    const date = dateFor(recordDay);
-    return `<article class="med-card" aria-label="第 ${index + 1} 条用药记录">
-      <div class="med-header">
-        <div class="med-icon" aria-hidden="true"><span class="pill"></span></div>
-        <div><h3>${drug}</h3><p class="med-form">${form}</p></div>
-        <span class="med-tag">患者自填</span>
-      </div>
-      <dl class="med-data">
-        <div><dt>本次用量</dt><dd>${dose}</dd></div>
-        <div><dt>用药时间</dt><dd><time datetime="${isoDate(recordDay)}T${time}:00+08:00">${date.getUTCMonth() + 1}月${date.getUTCDate()}日 ${time}</time></dd></div>
-      </dl>
-    </article>`;
-  }).join("");
-  goToCard(currentCard, false);
+function validRecordTime(when) {
+  return typeof when === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) &&
+    Number.isFinite(Date.parse(`${when}+08:00`));
+}
+
+function readAddedRecords() {
+  const addedRecords = [];
+  try {
+    for (const id of Object.keys(localStorage).filter((key) => key.startsWith(recordPrefix))) {
+      try {
+        const record = JSON.parse(localStorage.getItem(id));
+        if (typeof record?.drug === "string" && typeof record.dose === "string" &&
+            validRecordTime(record.when) && Number.isFinite(record.addedAt)) {
+          addedRecords.push({ ...record, id, source: "侧边栏录入" });
+        }
+      } catch {}
+    }
+  } catch {}
+  return addedRecords.sort((a, b) => b.addedAt - a.addedAt);
+}
+
+function renderRecords(day, selectedId = records[currentCard]?.id) {
+  const samples = sampleRecords.map((sample) => ({
+    ...sample, when: `${isoDate(day - sample.daysAgo)}T${sample.time}`, source: "患者自填"
+  }));
+  records = [...readAddedRecords(), ...samples];
+  const currentYear = dateFor(day).getUTCFullYear();
+  carousel.replaceChildren(...records.map(({ drug, form, dose, when, source }, index) => {
+    const card = $("med-card-template").content.firstElementChild.cloneNode(true);
+    card.setAttribute("aria-label", `第 ${index + 1} 条用药记录`);
+    card.querySelector("h3").textContent = drug;
+    const formLabel = card.querySelector(".med-form");
+    if (form) {
+      formLabel.textContent = form;
+      formLabel.hidden = false;
+    }
+    card.querySelector(".med-tag").textContent = source;
+    card.querySelector(".med-dose").textContent = dose;
+    const timeLabel = card.querySelector("time");
+    const [date, time] = when.split("T");
+    const [year, month, dayOfMonth] = date.split("-").map(Number);
+    const yearLabel = year === currentYear ? "" : `${year}年`;
+    timeLabel.dateTime = `${when}:00+08:00`;
+    timeLabel.textContent = `${yearLabel}${month}月${dayOfMonth}日 ${time}`;
+    return card;
+  }));
+  if (records.length > 8) {
+    const count = document.createElement("span");
+    count.className = "page-count";
+    pagination.replaceChildren(count);
+  } else {
+    pagination.replaceChildren(...records.map(({ drug }, index) => {
+      const button = document.createElement("button");
+      button.className = "page-button";
+      button.type = "button";
+      button.dataset.index = index;
+      button.setAttribute("aria-label", `查看第 ${index + 1} 条记录，${drug}`);
+      return button;
+    }));
+  }
+  goToCard(records.findIndex(({ id }) => id === selectedId), false);
 }
 
 function cardPosition(index) {
@@ -388,6 +498,11 @@ function updateControls(index) {
   currentCard = index;
   $("previous-card").disabled = index === 0;
   $("next-card").disabled = index === records.length - 1;
+  const count = pagination.querySelector(".page-count");
+  if (count) {
+    count.textContent = `第 ${index + 1} 条，共 ${records.length} 条`;
+    return;
+  }
   [...pagination.children].forEach((button, buttonIndex) => {
     if (buttonIndex === index) button.setAttribute("aria-current", "true");
     else button.removeAttribute("aria-current");
@@ -401,9 +516,6 @@ function goToCard(index, animate = true) {
   carousel.scrollTo({ left: cardPosition(target), behavior: animate && !reduceMotion ? "smooth" : "instant" });
 }
 
-pagination.innerHTML = records.map(({ drug }, index) =>
-  `<button class="page-button" type="button" data-index="${index}" aria-label="查看${drug}的记录"></button>`
-).join("");
 pagination.addEventListener("click", (event) => {
   if (event.target instanceof HTMLButtonElement) goToCard(Number(event.target.dataset.index));
 });
@@ -434,6 +546,48 @@ function finishDrag(event) {
 }
 carousel.addEventListener("pointerup", finishDrag);
 carousel.addEventListener("pointercancel", finishDrag);
+
+$("add-record").addEventListener("click", () => {
+  recordForm.reset();
+  $("record-status").textContent = "";
+  $("record-error").textContent = "";
+  const { day, minute } = shanghaiClock(new Date());
+  const hour = String(Math.floor(minute / 60)).padStart(2, "0");
+  const minuteOfHour = String(minute % 60).padStart(2, "0");
+  $("record-when").value = `${isoDate(day)}T${hour}:${minuteOfHour}`;
+  recordDialog.showModal();
+});
+$("cancel-record").addEventListener("click", () => recordDialog.close());
+recordForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const drugInput = $("record-drug");
+  const doseInput = $("record-dose");
+  const whenInput = $("record-when");
+  const drug = drugInput.value.trim();
+  const dose = doseInput.value.trim();
+  const when = whenInput.value;
+  const invalidInput = !drug ? drugInput : !dose ? doseInput : !validRecordTime(when) ? whenInput : undefined;
+  if (invalidInput) {
+    $("record-error").textContent = "请填写有效的药品名称、用量和用药时间。";
+    invalidInput.focus();
+    return;
+  }
+  const id = recordPrefix + crypto.randomUUID();
+  const form = sampleRecords.find((sample) => sample.drug === drug)?.form;
+  const addedAt = performance.timeOrigin + performance.now();
+  try {
+    localStorage.setItem(id, JSON.stringify({ drug, dose, when, form, addedAt }));
+  } catch {
+    $("record-error").textContent = "当前浏览器无法保存记录，请检查存储权限后重试。";
+    return;
+  }
+  renderRecords(shanghaiClock(new Date()).day, id);
+  recordDialog.close();
+  $("record-status").textContent = "用药记录已添加。";
+});
+window.addEventListener("storage", (event) => {
+  if (event.key === null || event.key.startsWith(recordPrefix)) renderRecords(shanghaiClock(new Date()).day);
+});
 
 timeline.addEventListener("click", (event) => {
   const button = event.target.closest("button");
