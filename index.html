@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#eaf2f2">
+<meta name="description" content="企业微信侧边栏原型，演示患者用药记录与周期提醒。">
+<title>用药随访 · 侧边栏演示</title>
+<style>
+:root {
+  color-scheme: light;
+  --ink: #132b32;
+  --muted: #50666d;
+  --line: #dce7e8;
+  --teal: #146a60;
+  --green: #167764;
+  --blue: #356b9b;
+  --pending: #657578;
+  --gap: 21px;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  font-synthesis: none;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  background: radial-gradient(ellipse at 45% 2%, #f5faf9 0, #ebf3f3 46%, #e5eeee 100%);
+}
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 2px solid #237e70; outline-offset: 3px; }
+button:disabled { cursor: default; }
+.stage-bar {
+  min-height: 58px;
+  padding: 0 clamp(20px, 4vw, 56px);
+  border-bottom: 1px solid #dce7e7;
+  background: #f8fbfbaa;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.stage-brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 650; }
+.stage-brand .mark {
+  position: relative; display: block; width: 25px; height: 25px;
+  border-radius: 8px; background: #246e66; flex: none;
+}
+.mark::before, .mark::after {
+  content: ""; position: absolute; left: 50%; top: 50%; border-radius: 1px; background: white;
+  transform: translate(-50%, -50%);
+}
+.mark::before { width: 12px; height: 2px; }
+.mark::after { width: 2px; height: 12px; }
+.stage-meta { color: var(--muted); font-size: 12px; letter-spacing: .025em; }
+.stage { display: grid; justify-items: center; padding: clamp(24px, 5vh, 55px) 20px; }
+.sidebar {
+  width: min(100%, 468px);
+  background: #fff;
+  border: 1px solid #d9e6e6;
+  border-radius: 21px;
+  box-shadow: 0 16px 48px #19363813, 0 2px 8px #1936380b;
+  overflow: hidden;
+}
+.sidebar-header { padding: 24px var(--gap) 16px; border-bottom: 1px solid var(--line); }
+.heading-row, .section-head, .patient, .detail-top, .interval-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: 24px; font-weight: 720; letter-spacing: -.03em; line-height: 1.25; }
+.today { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.patient { justify-content: flex-start; margin-top: 16px; }
+.avatar {
+  flex: none; width: 34px; height: 34px; display: grid; place-items: center;
+  color: #24665d; background: #ecf5f1; border-radius: 10px; font-size: 15px; font-weight: 680;
+}
+.patient p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
+.patient strong { font-size: 14px; font-weight: 650; }
+.patient small { color: var(--muted); font-size: 12px; }
+.record-section { padding: 16px 0 13px; border-bottom: 1px solid var(--line); }
+.section-head { padding-inline: var(--gap); min-height: 32px; }
+h2 { font-size: 17px; font-weight: 700; line-height: 1.4; }
+.carousel-controls { display: flex; align-items: center; gap: 5px; }
+.icon-button {
+  width: 29px; height: 29px; display: grid; place-items: center; padding: 0;
+  color: #34585d; background: #fff; border: 1px solid #dce7e8; border-radius: 8px;
+}
+.icon-button:hover:not(:disabled) { background: #eaf4f3; }
+.icon-button:disabled { opacity: .42; }
+.chevron { width: 7px; height: 7px; border-top: 1.6px solid; border-right: 1.6px solid; transform: translateX(1px) rotate(-135deg); }
+.chevron.next { transform: translateX(-1px) rotate(45deg); }
+.carousel {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% - 22px); gap: 9px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  margin-top: 8px; padding: 1px var(--gap) 2px;
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--gap);
+  cursor: grab;
+}
+.carousel::-webkit-scrollbar { display: none; }
+.carousel.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.med-card {
+  scroll-snap-align: start; padding: 13px 14px; min-width: 0;
+  color: #183732; background: #edf7f2; border: 1px solid #dbece3; border-radius: 13px;
+}
+.med-card:nth-child(2) { color: #18364b; background: #edf5fa; border-color: #dbe9f2; }
+.med-card:nth-child(3) { color: #4a3b26; background: #f8f4eb; border-color: #eee6d6; }
+.med-header { display: flex; align-items: center; gap: 9px; }
+.med-icon {
+  display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 9px;
+  color: inherit; background: #ffffffb8;
+}
+.pill {
+  position: relative; width: 17px; height: 8px; border: 1.55px solid currentColor;
+  border-radius: 20px; transform: rotate(-42deg);
+}
+.pill::after { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; border-left: 1.5px solid currentColor; }
+.med-header h3 { font-size: 16px; font-weight: 700; line-height: 1.35; }
+.med-form { font-size: 12px; opacity: .85; }
+.med-tag { margin-left: auto; font-size: 12px; white-space: nowrap; }
+.med-data { display: grid; grid-template-columns: .65fr 1.2fr; gap: 9px; margin: 10px 0 0; }
+.med-data > div { border-top: 1px solid #40695326; padding-top: 6px; }
+.med-data dt { font-size: 12px; color: #526763; }
+.med-data dd { margin: 2px 0 0; font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pagination { display: flex; justify-content: center; gap: 2px; margin-top: 4px; height: 18px; }
+.page-button {
+  display: grid; place-items: center; padding: 0; width: 22px; min-height: 18px;
+  border: 0; background: transparent; border-radius: 5px;
+}
+.page-button::before { content: ""; width: 5px; height: 5px; border-radius: 6px; background: #b5cbca; }
+.page-button[aria-current="true"]::before { width: 16px; background: #28796c; }
+.reminder-section { padding: 15px var(--gap) 18px; }
+.reminder-section .section-head { padding-inline: 0; }
+.interval-button {
+  display: flex; align-items: center; gap: 7px; border: 1px solid #d8e9e5; border-radius: 8px;
+  background: #f0f8f6; color: #1c635a; padding: 5px 8px; font-size: 13px; white-space: nowrap;
+}
+.interval-button:hover { background: #e4f2ed; }
+.pencil { width: 9px; height: 4px; border: 1px solid currentColor; transform: rotate(-45deg); border-radius: 1px 2px 2px 1px; }
+.reminder-drug { margin-top: 3px; color: var(--muted); font-size: 14px; }
+.reminder-drug strong { color: var(--ink); font-weight: 650; }
+.timeline-wrap { margin-top: 12px; padding: 9px 0 0; }
+.timeline-labels {
+  display: grid; grid-template-columns: 3fr 4fr; color: var(--muted); font-size: 12px; text-align: center;
+}
+.timeline-labels span + span { color: var(--teal); }
+.timeline {
+  list-style: none; position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  padding: 0; margin: 3px 0 0; isolation: isolate;
+}
+.timeline::before {
+  content: ""; position: absolute; inset-inline: calc(100% / 14); top: 16px;
+  height: 2px; background: #dce7e7; z-index: -1;
+}
+.timeline li { min-width: 0; }
+.timeline li:nth-child(4)::before {
+  content: ""; position: absolute; width: 1px; height: 38px; background: #dce8e7;
+  left: calc(100% * 3 / 7); top: -7px; z-index: -1;
+}
+.event {
+  width: 100%; display: grid; justify-items: center; gap: 2px; padding: 4px 0 5px;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.event:hover { color: var(--teal); background: #f1f8f779; }
+.event[aria-pressed="true"] { color: var(--teal); font-weight: 720; }
+.dot-holder { width: 25px; height: 25px; display: grid; place-items: center; border-radius: 50%; }
+.event[aria-pressed="true"] .dot-holder { background: #e8f4ef; outline: 1px solid #96c5b9; }
+.status-dot { display: inline-grid; place-items: center; width: 13px; height: 13px; border-radius: 50%; flex: none; }
+.status-dot.recorded { background: var(--green); }
+.status-dot.recorded::after {
+  content: ""; width: 6px; height: 3px; border-bottom: 1.5px solid white; border-left: 1.5px solid white;
+  transform: translateY(-.5px) rotate(-45deg);
+}
+.status-dot.reminded { background: var(--blue); }
+.status-dot.reminded::after { content: ""; width: 4px; height: 4px; background: #fff; border-radius: 50%; }
+.status-dot.pending { background: #fff; border: 1.6px solid #899b9d; }
+.legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 9px 15px; margin: 10px 0 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; }
+.legend .status-dot { width: 11px; height: 11px; }
+.legend .status-dot.recorded::after { width: 5px; height: 2.5px; }
+.detail {
+  margin-top: 15px; padding: 10px 12px; min-height: 66px; border-radius: 10px;
+  background: #f4f8f8; border: 1px solid #e2ecec;
+}
+.detail-title { font-size: 13px; color: var(--muted); }
+.detail-date { margin-top: 3px; font-weight: 700; font-size: 16px; font-variant-numeric: tabular-nums; }
+.detail-status { display: flex; align-items: center; gap: 6px; flex: none; font-size: 13px; }
+.detail-status.recorded { color: var(--green); }
+.detail-status.reminded { color: var(--blue); }
+.detail-status.pending { color: var(--pending); }
+dialog {
+  width: min(calc(100% - 32px), 350px); padding: 20px; border: 1px solid var(--line);
+  border-radius: 16px; color: var(--ink); box-shadow: 0 15px 70px #133c3933;
+}
+dialog::backdrop { background: #132b325a; }
+dialog h2 { margin-bottom: 16px; }
+.interval-line { justify-content: flex-start; font-size: 14px; }
+.interval-line input {
+  flex: 1; min-width: 0; width: 6ch; padding: 7px; border: 1px solid #a8c5c1;
+  border-radius: 6px; color: var(--ink);
+}
+.form-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.form-actions button { padding: 6px 12px; border: 1px solid #cbdedd; background: white; color: var(--ink); border-radius: 7px; font-size: 14px; }
+.form-actions .save { background: #216e62; color: white; border-color: #216e62; }
+@media (max-width: 520px) {
+  .stage-bar { min-height: 46px; padding-inline: 14px; }
+  .stage { padding: 0; }
+  .sidebar { width: 100%; border: 0; border-radius: 0; box-shadow: none; }
+}
+@media (max-width: 355px) {
+  :root { --gap: 13px; }
+  .today, .event { font-size: 12px; }
+  .detail-date { font-size: 14px; }
+  .med-data { grid-template-columns: .6fr 1.4fr; }
+}
+</style>
+</head>
+<body>
+<header class="stage-bar">
+  <div class="stage-brand"><span class="mark" aria-hidden="true"></span>企业微信侧边栏演示</div>
+  <span class="stage-meta">虚构数据</span>
+</header>
+<main class="stage">
+  <article class="sidebar" aria-labelledby="sidebar-title">
+    <header class="sidebar-header">
+      <div class="heading-row">
+        <h1 id="sidebar-title">用药随访</h1>
+        <time id="today" class="today"></time>
+      </div>
+      <div class="patient">
+        <span class="avatar" aria-hidden="true">林</span>
+        <p><strong>林小满</strong><small>患者编号 P-0248</small></p>
+      </div>
+    </header>
+
+    <section class="record-section" aria-labelledby="record-heading">
+      <div class="section-head">
+        <h2 id="record-heading">患者用药记录</h2>
+        <div class="carousel-controls">
+          <button class="icon-button" type="button" id="previous-card" aria-label="上一张用药记录" aria-controls="record-carousel"><span class="chevron" aria-hidden="true"></span></button>
+          <button class="icon-button" type="button" id="next-card" aria-label="下一张用药记录" aria-controls="record-carousel"><span class="chevron next" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="carousel" id="record-carousel" aria-label="用药记录卡片"></div>
+      <nav class="pagination" id="pagination" aria-label="选择用药记录"></nav>
+    </section>
+
+    <section class="reminder-section" aria-labelledby="reminder-heading">
+      <div class="section-head">
+        <h2 id="reminder-heading">用药提醒</h2>
+        <button id="interval-button" class="interval-button" type="button" aria-haspopup="dialog" aria-label="修改提醒间隔">
+          <span id="interval-label"></span><span class="pencil" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="reminder-drug"><strong>示例药品 A</strong>　提醒时间 09:00</p>
+      <div class="timeline-wrap">
+        <div class="timeline-labels" aria-hidden="true"><span>过去 3 次</span><span>接下来 4 次</span></div>
+        <ol id="timeline" class="timeline" aria-label="7 个用药提醒时间节点"></ol>
+      </div>
+      <ul class="legend" aria-label="节点状态图例">
+        <li><span class="status-dot reminded" aria-hidden="true"></span>已提醒</li>
+        <li><span class="status-dot recorded" aria-hidden="true"></span>已记录</li>
+        <li><span class="status-dot pending" aria-hidden="true"></span>暂无发送</li>
+      </ul>
+      <div id="reminder-detail" class="detail" aria-live="polite"></div>
+    </section>
+  </article>
+</main>
+<dialog id="interval-dialog" aria-labelledby="interval-title">
+  <form id="interval-form">
+    <h2 id="interval-title">修改提醒间隔</h2>
+    <div class="interval-line">
+      <label for="interval-input">每隔</label>
+      <input id="interval-input" type="number" min="1" max="365" step="1" required aria-label="间隔天数">
+      <span>天提醒一次</span>
+    </div>
+    <div class="form-actions">
+      <button type="button" id="cancel-interval">取消</button>
+      <button type="submit" class="save">保存</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const dayLength = 86_400_000;
+const timeZone = "Asia/Shanghai";
+const anchorDay = Date.UTC(2026, 10, 3) / dayLength;
+const defaultInterval = 14;
+const statusNames = { recorded: "已记录", reminded: "已提醒", pending: "暂无发送" };
+const historicalStatuses = ["reminded", "pending", "recorded"];
+const clockFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone, year: "numeric", month: "numeric", day: "numeric",
+  hour: "numeric", minute: "numeric", hourCycle: "h23"
+});
+const fullDate = new Intl.DateTimeFormat("zh-CN", { timeZone: "UTC", dateStyle: "long" });
+const headerDate = new Intl.DateTimeFormat("zh-CN", { timeZone: "UTC", month: "long", day: "numeric", weekday: "long" });
+const $ = (id) => document.getElementById(id);
+const timeline = $("timeline");
+const carousel = $("record-carousel");
+const pagination = $("pagination");
+const intervalDialog = $("interval-dialog");
+
+let interval = readInterval();
+let selectedDay;
+let schedule;
+let currentStamp;
+let currentCard = 0;
+let dragging;
+
+function readInterval() {
+  try {
+    const saved = Number(localStorage.getItem("medication-demo-interval"));
+    if (Number.isInteger(saved) && saved >= 1 && saved <= 365) return saved;
+  } catch {}
+  return defaultInterval;
+}
+
+function shanghaiClock(date) {
+  const parts = Object.fromEntries(clockFormatter.formatToParts(date).map(({ type, value }) => [type, Number(value)]));
+  return { day: Date.UTC(parts.year, parts.month - 1, parts.day) / dayLength, minute: parts.hour * 60 + parts.minute };
+}
+
+function dateFor(day) { return new Date(day * dayLength); }
+function isoDate(day) { return dateFor(day).toISOString().slice(0, 10); }
+
+function getSchedule(now, days) {
+  const elapsedDays = now.day - anchorDay;
+  const cycle = Math.ceil(elapsedDays / days);
+  const scheduledDay = anchorDay + cycle * days;
+  const nextCycle = cycle + Number(scheduledDay === now.day && now.minute >= 9 * 60);
+  return Array.from({ length: 7 }, (_, index) => {
+    const offset = index - 3;
+    const eventCycle = nextCycle + offset;
+    const day = anchorDay + eventCycle * days;
+    const state = offset < 0 ? historicalStatuses[((eventCycle % 3) + 3) % 3] : "pending";
+    return { day, state, isNext: offset === 0 };
+  });
+}
+
+function renderDetail() {
+  const event = schedule.find(({ day }) => day === selectedDay);
+  if (!event) return;
+  $("reminder-detail").innerHTML = `<div class="detail-top">
+    <div><p class="detail-title">${event.isNext ? "下次提醒" : "提醒详情"}</p>
+    <p class="detail-date"><time datetime="${isoDate(event.day)}T09:00:00+08:00">${fullDate.format(dateFor(event.day))}　09:00</time></p></div>
+    <span class="detail-status ${event.state}"><span class="status-dot ${event.state}" aria-hidden="true"></span>${statusNames[event.state]}</span>
+  </div>`;
+  timeline.querySelectorAll("button").forEach((button) => {
+    button.setAttribute("aria-pressed", Number(button.dataset.day) === selectedDay);
+  });
+}
+
+function renderTimeline(now, keepSelection = false) {
+  schedule = getSchedule(now, interval);
+  if (!keepSelection || !schedule.some(({ day }) => day === selectedDay)) selectedDay = schedule[3].day;
+  $("interval-label").textContent = `每 ${interval} 天`;
+  timeline.innerHTML = schedule.map(({ day, state, isNext }) => {
+    const date = dateFor(day);
+    const shortDate = `${date.getUTCMonth() + 1}/${String(date.getUTCDate()).padStart(2, "0")}`;
+    return `<li><button class="event" type="button" data-day="${day}" aria-label="${fullDate.format(date)} 09:00，${statusNames[state]}${isNext ? "，下次提醒" : ""}">
+      <span class="dot-holder"><span class="status-dot ${state}" aria-hidden="true"></span></span>
+      <time datetime="${isoDate(day)}T09:00:00+08:00">${shortDate}</time>
+    </button></li>`;
+  }).join("");
+  renderDetail();
+}
+
+const records = [
+  { drug: "示例药品 A", form: "片剂", dose: "1 片", daysAgo: 1, time: "09:05" },
+  { drug: "示例药品 B", form: "胶囊", dose: "1 粒", daysAgo: 1, time: "20:10" },
+  { drug: "示例药品 C", form: "口服液", dose: "5 mL", daysAgo: 2, time: "08:40" }
+];
+
+function renderRecords(day) {
+  carousel.innerHTML = records.map(({ drug, form, dose, daysAgo, time }, index) => {
+    const recordDay = day - daysAgo;
+    const date = dateFor(recordDay);
+    return `<article class="med-card" aria-label="第 ${index + 1} 条用药记录">
+      <div class="med-header">
+        <div class="med-icon" aria-hidden="true"><span class="pill"></span></div>
+        <div><h3>${drug}</h3><p class="med-form">${form}</p></div>
+        <span class="med-tag">患者自填</span>
+      </div>
+      <dl class="med-data">
+        <div><dt>本次用量</dt><dd>${dose}</dd></div>
+        <div><dt>用药时间</dt><dd><time datetime="${isoDate(recordDay)}T${time}:00+08:00">${date.getUTCMonth() + 1}月${date.getUTCDate()}日 ${time}</time></dd></div>
+      </dl>
+    </article>`;
+  }).join("");
+  goToCard(currentCard, false);
+}
+
+function cardPosition(index) {
+  const cards = carousel.children;
+  const x = cards[index].offsetLeft - cards[0].offsetLeft;
+  return Math.min(x, carousel.scrollWidth - carousel.clientWidth);
+}
+
+function updateControls(index) {
+  currentCard = index;
+  $("previous-card").disabled = index === 0;
+  $("next-card").disabled = index === records.length - 1;
+  [...pagination.children].forEach((button, buttonIndex) => {
+    if (buttonIndex === index) button.setAttribute("aria-current", "true");
+    else button.removeAttribute("aria-current");
+  });
+}
+
+function goToCard(index, animate = true) {
+  const target = Math.max(0, Math.min(index, records.length - 1));
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  updateControls(target);
+  carousel.scrollTo({ left: cardPosition(target), behavior: animate && !reduceMotion ? "smooth" : "instant" });
+}
+
+pagination.innerHTML = records.map(({ drug }, index) =>
+  `<button class="page-button" type="button" data-index="${index}" aria-label="查看${drug}的记录"></button>`
+).join("");
+pagination.addEventListener("click", (event) => {
+  if (event.target instanceof HTMLButtonElement) goToCard(Number(event.target.dataset.index));
+});
+$("previous-card").addEventListener("click", () => goToCard(currentCard - 1));
+$("next-card").addEventListener("click", () => goToCard(currentCard + 1));
+carousel.addEventListener("scroll", () => {
+  const distances = records.map((_, index) => Math.abs(cardPosition(index) - carousel.scrollLeft));
+  updateControls(distances.indexOf(Math.min(...distances)));
+}, { passive: true });
+carousel.addEventListener("pointerdown", (event) => {
+  if (event.pointerType !== "mouse" || event.button !== 0) return;
+  event.preventDefault();
+  dragging = { x: event.clientX, start: carousel.scrollLeft, index: currentCard };
+  carousel.setPointerCapture(event.pointerId);
+  carousel.classList.add("dragging");
+});
+carousel.addEventListener("pointermove", (event) => {
+  if (dragging) carousel.scrollLeft = dragging.start + dragging.x - event.clientX;
+});
+function finishDrag(event) {
+  if (!dragging) return;
+  const { x, index } = dragging;
+  const distance = x - event.clientX;
+  dragging = undefined;
+  carousel.classList.remove("dragging");
+  const direction = event.type === "pointerup" && Math.abs(distance) >= 28 ? Math.sign(distance) : 0;
+  goToCard(index + direction);
+}
+carousel.addEventListener("pointerup", finishDrag);
+carousel.addEventListener("pointercancel", finishDrag);
+
+timeline.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  selectedDay = Number(button.dataset.day);
+  renderDetail();
+});
+$("interval-button").addEventListener("click", () => {
+  $("interval-input").value = interval;
+  intervalDialog.showModal();
+  $("interval-input").select();
+});
+$("cancel-interval").addEventListener("click", () => intervalDialog.close());
+$("interval-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  interval = $("interval-input").valueAsNumber;
+  try { localStorage.setItem("medication-demo-interval", String(interval)); } catch {}
+  renderTimeline(shanghaiClock(new Date()));
+  intervalDialog.close();
+});
+
+function updateClock() {
+  const now = shanghaiClock(new Date());
+  const timeSlot = `${now.day}-${now.minute >= 9 * 60}`;
+  if (currentStamp === timeSlot) return;
+  const dayChanged = currentStamp?.split("-")[0] !== String(now.day);
+  currentStamp = timeSlot;
+  if (dayChanged) {
+    $("today").textContent = headerDate.format(dateFor(now.day));
+    $("today").dateTime = isoDate(now.day);
+    renderRecords(now.day);
+  }
+  renderTimeline(now, selectedDay !== undefined && !schedule?.some((event) => event.day === selectedDay && event.isNext));
+}
+
+updateClock();
+setInterval(updateClock, 15_000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) updateClock(); });
+</script>
+</body>
+</html>
