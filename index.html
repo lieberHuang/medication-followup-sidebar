@@ -63,18 +63,11 @@ button:disabled { cursor: default; }
   overflow: hidden;
 }
 .sidebar-header { padding: 24px var(--gap) 16px; border-bottom: 1px solid var(--line); }
-.heading-row, .section-head, .patient, .detail-top, .interval-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.heading-row, .section-head, .detail-top, .interval-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 h1, h2, h3, p { margin: 0; }
 h1 { font-size: 24px; font-weight: 720; letter-spacing: -.03em; line-height: 1.25; }
 .today { font-size: 13px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-.patient { justify-content: flex-start; margin-top: 16px; }
-.avatar {
-  flex: none; width: 34px; height: 34px; display: grid; place-items: center;
-  color: #24665d; background: #ecf5f1; border-radius: 10px; font-size: 15px; font-weight: 680;
-}
-.patient p { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 8px; row-gap: 2px; }
-.patient strong { font-size: 14px; font-weight: 650; }
-.patient small { color: var(--muted); font-size: 12px; }
+.patient-id { margin-top: 8px; color: var(--muted); font-size: 13px; }
 .record-section { padding: 16px 0 13px; border-bottom: 1px solid var(--line); }
 .section-head { padding-inline: var(--gap); min-height: 32px; }
 h2 { font-size: 17px; font-weight: 700; line-height: 1.4; }
@@ -225,10 +218,7 @@ dialog h2 { margin-bottom: 16px; }
         <h1 id="sidebar-title">用药随访</h1>
         <time id="today" class="today"></time>
       </div>
-      <div class="patient">
-        <span class="avatar" aria-hidden="true">林</span>
-        <p><strong>林小满</strong><small>患者编号 P-0248</small></p>
-      </div>
+      <p class="patient-id">unionid</p>
     </header>
 
     <section class="record-section" aria-labelledby="record-heading">
